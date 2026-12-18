@@ -35,7 +35,7 @@ Tableau de bord open source affichant le **taux d'occupation** des urgences du Q
 | Frontend        | Next.js 15 (App Router)|
 | Styles          | Tailwind CSS           |
 | Base de données | Supabase (Postgres)    |
-| Ingestion       | GitHub Actions (cron)  |
+| Ingestion       | pg_cron Supabase + Edge Function |
 | Langage         | TypeScript             |
 
 ---
@@ -101,9 +101,8 @@ API CKAN Données Québec (principale) / CSV MSSS (secours) — mis à jour tout
         │      • Récupération, analyse, validation
         │      • Upsert dans Supabase (ON CONFLICT DO NOTHING)
         │
-        └── GitHub Actions (5 * * * *) — jusqu'à la mise en service de pg_cron
+        └── GitHub Actions — secours manuel seulement (aucun horaire)
                • Même récupération + upsert, via scripts/ingest.ts
-               • Exécutions planifiées ignorées si INGEST_VIA_PG_CRON=true
         │
 Supabase — urgences_snapshots
         │
@@ -113,8 +112,14 @@ Tableau de bord Next.js (Vercel)
 Les deux chemins partagent le même code d'ingestion : `supabase/functions/_shared/urgences.ts`
 (utilisé par l'Edge Function sous Deno et par `scripts/ingest.ts` sous Node).
 
-**Choisir qui écrit dans la base.** L'horaire de GitHub peut dériver de
-plusieurs heures en période de charge; pg_cron est donc l'écrivain privilégié. Pour basculer :
+Si le fichier horaire complet ne contient aucune installation, l'ingestion se
+rabat sur le fichier horaire de base du même jeu de données (civières seulement).
+Les régions proviennent alors des données déjà enregistrées; les installations
+jamais vues sont ignorées et nommées dans `ingestion_log.message`. Une exécution
+sans aucune installation, quelle que soit la source, est journalisée comme un échec.
+
+**Mise en place de pg_cron.** C'est le seul écrivain planifié (l'horaire de
+GitHub dérivait de plusieurs heures en période de charge) :
 
 1. Définir le secret de fonction `CRON_SECRET` (Edge Functions → Secrets) à une chaîne
    aléatoire, p. ex. `openssl rand -hex 32`. La fonction écrit avec la clé API secrète que
@@ -122,11 +127,8 @@ plusieurs heures en période de charge; pg_cron est donc l'écrivain privilégi�
 2. Déployer la fonction sans vérification JWT — elle vérifie elle-même `CRON_SECRET` :
    `supabase functions deploy ingest-urgences --no-verify-jwt`
 3. Exécuter `supabase/migrations/003_ingest_cron.sql` (suivre les prérequis en en-tête)
-4. Dans GitHub → Settings → Secrets and variables → Actions → **Variables**, définir
-   `INGEST_VIA_PG_CRON` = `true`
 
-Les exécutions planifiées de GitHub Actions sont alors ignorées, ce qui évite la
-double ingestion. Le workflow peut toujours être lancé manuellement en secours.
+Le workflow GitHub Actions `Ingest` peut toujours être lancé manuellement en secours.
 
 ### Secrets GitHub requis
 
@@ -134,12 +136,6 @@ double ingestion. Le workflow peut toujours être lancé manuellement en secours
 |--------|-------------|
 | `SUPABASE_URL` | URL de votre projet Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | Clé service role (Settings > API) |
-
-### Variables GitHub optionnelles
-
-| Variable | Description |
-|----------|-------------|
-| `INGEST_VIA_PG_CRON` | `true` une fois l'ingestion pg_cron en service; les ingestions planifiées de GitHub Actions sont alors ignorées |
 
 ---
 

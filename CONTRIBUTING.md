@@ -86,7 +86,7 @@ Keep PRs focused — one feature or fix per PR makes review faster.
 ```
 apps/web/          Next.js dashboard (frontend)
 packages/shared/   Shared TypeScript types & constants
-scripts/           Ingestion & rollup scripts (run by GitHub Actions)
+scripts/           Ingestion & rollup scripts (manual / GitHub Actions backup)
 supabase/          Database migrations
 data/              Legacy CSV snapshots (March 2026, no longer updated — data lives in Supabase)
 ```

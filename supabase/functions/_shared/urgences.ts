@@ -2,7 +2,7 @@
  * supabase/functions/_shared/urgences.ts
  *
  * Runtime-agnostic ingestion core shared by:
- *   - scripts/ingest.ts                       (Node, via tsx — GitHub Actions / local)
+ *   - scripts/ingest.ts                       (Node, via tsx — manual backup / local)
  *   - supabase/functions/ingest-urgences      (Deno Edge Function — pg_cron)
  *
  * Keep this file free of imports: it must run unchanged under Node and Deno.
@@ -19,6 +19,16 @@ export const MSSS_CSV_URL =
 
 export const CKAN_API_URL =
   "https://www.donneesquebec.ca/recherche/api/3/action/datastore_search?resource_id=b256f87f-40ec-4c79-bdba-a23e9c50e741";
+
+// The basic hourly file of the same dataset: stretchers only, no Region,
+// patients present, PEC or lengths of stay. Used only when the full
+// ("nbpers") file has no hospital rows — as happened from 2026-12-03, when
+// it held a single "Ensemble du Québec" row while this one stayed complete.
+export const MSSS_BASIC_CSV_URL =
+  "https://msss.gouv.qc.ca/professionnels/statistiques/documents/urgences/Releve_horaire_urgences_7jours.csv";
+
+export const CKAN_BASIC_API_URL =
+  "https://www.donneesquebec.ca/recherche/api/3/action/datastore_search?resource_id=a9272cc9-8234-40d1-9806-9f6b4c75c20d";
 
 // ─── Column names ────────────────────────────────────────────────────────────
 
@@ -47,8 +57,15 @@ export const REQUIRED_COLUMNS = [
   COL.occupees,
 ];
 
-/** Rows that aggregate a region rather than describe one installation. */
-const EXCLUDED_INSTALLATIONS = new Set(["Total régional"]);
+/** The basic file has no Region column: regions come from stored rows. */
+export const BASIC_REQUIRED_COLUMNS = REQUIRED_COLUMNS.filter((c) => c !== COL.region);
+
+/** Rows that aggregate a region or the province rather than describe one installation. */
+const EXCLUDED_INSTALLATIONS = new Set(["total régional", "ensemble du québec"]);
+
+function isExcluded(installation: string): boolean {
+  return EXCLUDED_INSTALLATIONS.has(installation.toLocaleLowerCase("fr-CA"));
+}
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -156,10 +173,10 @@ export function parseTimestamp(value: string): string {
 // ─── Parsing ─────────────────────────────────────────────────────────────────
 
 /** Required columns absent from the source (empty array when all present). */
-export function missingColumns(records: RawRecord[]): string[] {
-  if (records.length === 0) return [...REQUIRED_COLUMNS];
+export function missingColumns(records: RawRecord[], required: readonly string[] = REQUIRED_COLUMNS): string[] {
+  if (records.length === 0) return [...required];
   const cols = Object.keys(records[0]);
-  return REQUIRED_COLUMNS.filter((c) => !cols.includes(c));
+  return required.filter((c) => !cols.includes(c));
 }
 
 /** Map raw source records (CKAN or CSV — same column names) to DB rows. */
@@ -188,7 +205,7 @@ export function parseRecords(records: RawRecord[]): ParsedRow[] {
         dms_civieres: toNum(row[COL.dmsCivieres]),
       };
     })
-    .filter((r) => r.nom_installation && !EXCLUDED_INSTALLATIONS.has(r.nom_installation) && r.timestamp);
+    .filter((r) => r.nom_installation && !isExcluded(r.nom_installation) && r.timestamp);
 }
 
 // ─── Fetching ────────────────────────────────────────────────────────────────
@@ -198,10 +215,10 @@ interface CkanResponse {
   result: { records: RawRecord[]; total: number };
 }
 
-/** Primary source: Données Québec CKAN API (public, no rate limits). */
-export async function fetchCkan(): Promise<RawRecord[]> {
-  console.log("Fetching from CKAN API …");
-  const response = await fetch(`${CKAN_API_URL}&limit=300`);
+/** Données Québec CKAN API (public, no rate limits). */
+export async function fetchCkan(apiUrl: string = CKAN_API_URL): Promise<RawRecord[]> {
+  console.log(`Fetching from CKAN API (${apiUrl.split("resource_id=")[1]}) …`);
+  const response = await fetch(`${apiUrl}&limit=300`);
   if (!response.ok) {
     throw new Error(`CKAN HTTP ${response.status} — ${response.statusText}`);
   }
@@ -214,10 +231,10 @@ export async function fetchCkan(): Promise<RawRecord[]> {
   return json.result.records;
 }
 
-/** Fallback: direct MSSS CSV (may 403 from cloud IPs). Returns decoded text. */
-export async function fetchMsssCsv(): Promise<string> {
-  console.log(`Falling back to MSSS CSV from ${MSSS_CSV_URL} …`);
-  const response = await fetch(MSSS_CSV_URL, {
+/** Direct MSSS CSV (may 403 from cloud IPs). Returns decoded text. */
+export async function fetchMsssCsv(url: string = MSSS_CSV_URL): Promise<string> {
+  console.log(`Fetching MSSS CSV from ${url} …`);
+  const response = await fetch(url, {
     headers: {
       "User-Agent": "quebec-urgences-bot/1.0 (github.com/brunokinder/quebec-urgences)",
       "Referer": "https://msss.gouv.qc.ca/professionnels/statistiques/documents/urgences/",
@@ -242,39 +259,58 @@ export const CSV_PARSE_OPTIONS = {
   bom: true,
 } as const;
 
+export type SourceName = "CKAN" | "MSSS CSV" | "CKAN basic" | "MSSS CSV basic";
+
 export interface FetchResult {
-  source: "CKAN" | "MSSS CSV";
+  source: SourceName;
   records: RawRecord[];
   rows: ParsedRow[];
+  /** True for the basic file: rows have no region, PEC, presents or stays. */
+  basic: boolean;
 }
+
+interface Source {
+  name: SourceName;
+  basic: boolean;
+  load: (parseCsv: CsvParser) => Promise<RawRecord[]>;
+}
+
+const SOURCES: Source[] = [
+  { name: "CKAN", basic: false, load: () => fetchCkan(CKAN_API_URL) },
+  { name: "MSSS CSV", basic: false, load: async (p) => p(await fetchMsssCsv(MSSS_CSV_URL)) },
+  { name: "CKAN basic", basic: true, load: () => fetchCkan(CKAN_BASIC_API_URL) },
+  { name: "MSSS CSV basic", basic: true, load: async (p) => p(await fetchMsssCsv(MSSS_BASIC_CSV_URL)) },
+];
 
 /**
- * Fetch from CKAN, falling back to the MSSS CSV. Throws with both error
- * messages if neither source works.
+ * Try each source in turn: the full file (CKAN, then the MSSS CSV), then the
+ * basic file (same order). A source that answers without a single hospital
+ * row counts as failed, so an emptied feed falls through instead of being
+ * logged as a successful ingest of nothing. Throws with every source's
+ * message if none has hospital rows.
  */
 export async function fetchSource(parseCsv: CsvParser): Promise<FetchResult> {
-  let ckanMsg: string;
-  try {
-    const records = await fetchCkan();
-    warnMissing(records);
-    return { source: "CKAN", records, rows: parseRecords(records) };
-  } catch (err) {
-    ckanMsg = err instanceof Error ? err.message : String(err);
-    console.warn(`CKAN failed (${ckanMsg}), trying MSSS CSV fallback…`);
+  const failures: string[] = [];
+  for (const source of SOURCES) {
+    try {
+      const records = await source.load(parseCsv);
+      warnMissing(records, source.basic ? BASIC_REQUIRED_COLUMNS : REQUIRED_COLUMNS);
+      const rows = parseRecords(records);
+      if (rows.length === 0) {
+        throw new Error(`no hospital rows (${records.length} records)`);
+      }
+      return { source: source.name, records, rows, basic: source.basic };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`${source.name} failed: ${msg}`);
+      failures.push(`${source.name}: ${msg}`);
+    }
   }
-  try {
-    const records = parseCsv(await fetchMsssCsv());
-    if (records.length === 0) throw new Error("CSV is empty — possible format change.");
-    warnMissing(records);
-    return { source: "MSSS CSV", records, rows: parseRecords(records) };
-  } catch (err) {
-    const csvMsg = err instanceof Error ? err.message : String(err);
-    throw new Error(`CKAN: ${ckanMsg} | CSV: ${csvMsg}`);
-  }
+  throw new Error(failures.join(" | "));
 }
 
-function warnMissing(records: RawRecord[]): void {
-  const missing = missingColumns(records);
+function warnMissing(records: RawRecord[], required: readonly string[]): void {
+  const missing = missingColumns(records, required);
   if (missing.length > 0) {
     console.warn(`WARNING: Missing source columns: ${missing.join(", ")}`);
     console.warn(`Available columns: ${Object.keys(records[0] ?? {}).join(", ")}`);
@@ -323,6 +359,43 @@ export async function upsertRows(
   return { inserted, skipped, errors };
 }
 
+/** Name key that ignores case, spacing and Unicode composition differences. */
+export function installationKey(name: string): string {
+  return name.normalize("NFC").trim().replace(/\s+/g, " ").toLocaleUpperCase("fr-CA");
+}
+
+/**
+ * The basic file has no Region column: give each row the region already
+ * stored for that installation. Rows for installations never seen before are
+ * dropped (region is NOT NULL and can't be guessed) and returned by name so
+ * the ingestion log shows them.
+ */
+export async function fillRegions(
+  supabase: SupabaseLike,
+  rows: ParsedRow[]
+): Promise<{ rows: ParsedRow[]; unknown: string[] }> {
+  const { data, error } = await supabase.from("urgences_latest").select("nom_installation, region");
+  if (error) throw new Error(`Region lookup failed: ${error.message}`);
+
+  const regions = new Map<string, { name: string; region: string }>();
+  for (const r of (data ?? []) as { nom_installation: string; region: string }[]) {
+    if (r.region) regions.set(installationKey(r.nom_installation), { name: r.nom_installation, region: r.region });
+  }
+
+  const kept: ParsedRow[] = [];
+  const unknown: string[] = [];
+  for (const row of rows) {
+    const known = regions.get(installationKey(row.nom_installation));
+    if (!known) {
+      unknown.push(row.nom_installation);
+      continue;
+    }
+    // Reuse the stored spelling so the row joins the installation's history.
+    kept.push({ ...row, nom_installation: known.name, region: known.region });
+  }
+  return { rows: kept, unknown };
+}
+
 export async function logIngestion(supabase: SupabaseLike, entry: IngestLogEntry): Promise<void> {
   const { error } = await supabase.from("ingestion_log").insert(entry);
   if (error) console.error("Failed to write ingestion log:", error.message);
@@ -350,15 +423,38 @@ export async function runIngest(
   }
 
   console.log(`Parsed ${fetched.rows.length} rows from ${fetched.source}.`);
-  const { inserted, skipped, errors } = await upsertRows(supabase, fetched.rows);
+
+  let rows = fetched.rows;
+  let message = `source=${fetched.source}`;
+  if (fetched.basic) {
+    let unknown: string[];
+    try {
+      ({ rows, unknown } = await fillRegions(supabase, rows));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(msg);
+      const entry: IngestLogEntry = {
+        fetched_at: fetchedAt, row_count: rows.length, inserted: 0, skipped: 0, errors: 1, success: false,
+        message: `${message} — ${msg}`,
+      };
+      await logIngestion(supabase, entry);
+      return { entry, source: fetched.source, records: fetched.records };
+    }
+    if (unknown.length > 0) {
+      console.warn(`No stored region for ${unknown.length} installation(s), skipped: ${unknown.join("; ")}`);
+      message += ` — no region for: ${unknown.join("; ")}`;
+    }
+  }
+
+  const { inserted, skipped, errors } = await upsertRows(supabase, rows);
   const entry: IngestLogEntry = {
     fetched_at: fetchedAt,
-    row_count: fetched.rows.length,
+    row_count: rows.length,
     inserted,
     skipped,
     errors,
-    success: errors === 0,
-    message: `source=${fetched.source}`,
+    success: errors === 0 && rows.length > 0,
+    message,
   };
   await logIngestion(supabase, entry);
   console.log(`\nDone [${fetched.source}]. inserted=${inserted} skipped=${skipped} errors=${errors}\n`);
