@@ -1,5 +1,5 @@
 import { getLatestSnapshots, getRegionSummaries, getLastIngestion, getHospitalTrends } from "@/lib/queries";
-import { hasCurrentRate, occupationLevel } from "@quebec-urgences/shared";
+import { dataFreshness, hasCurrentRate, occupationLevel } from "@quebec-urgences/shared";
 import { RegionCard } from "@/components/RegionCard";
 import { HospitalCards } from "@/components/HospitalCards";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -45,7 +45,7 @@ export default async function HomePage() {
             )}
           </div>
         </div>
-        <StatusBadge lastIngestion={lastIngestion} />
+        <StatusBadge freshness={dataFreshness(snapshots)} lastCheck={lastIngestion?.fetched_at ?? null} />
       </div>
 
       {/* Hospitals */}

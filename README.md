@@ -23,7 +23,7 @@ Open source dashboard displaying the **occupancy rates** of Quebec emergency roo
 - "Usual level" comparison and weekday × hour heat map (median of the last 8 weeks), with the usually calmest hours of the day
 - Filter by region and search by name
 - Full hourly history stored in Supabase
-- `/api/status` endpoint for pipeline health monitoring
+- `/api/status` endpoint for monitoring: `200` only while hospital reports are current; `503` when they are stale, partial (under half of installations reporting) or missing
 
 ---
 
