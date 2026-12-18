@@ -16,6 +16,20 @@ export const HIGH_OCCUPATION_THRESHOLD = 80;
  */
 export const STALE_AFTER_HOURS = 3;
 
+/**
+ * The site's data is out of date when its newest hospital report is older
+ * than this. MSSS publishes hourly and ingestion runs at :05, so a healthy
+ * feed stays under ~75 min; 120 allows one late publication.
+ */
+export const DATA_STALE_AFTER_MINUTES = 120;
+
+/**
+ * Below this share of installations with a current report, the data is
+ * "partial" even if some reports are fresh (e.g. the MSSS feed dropping
+ * most hospitals while one or two still appear).
+ */
+export const MIN_REPORTING_SHARE = 0.5;
+
 /** Trend arrows compare the latest rate with the rate this many hours earlier. */
 export const TREND_WINDOW_HOURS = 3;
 

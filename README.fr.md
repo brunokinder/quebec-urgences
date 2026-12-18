@@ -23,7 +23,7 @@ Tableau de bord open source affichant le **taux d'occupation** des urgences du Q
 - Comparaison avec l'achalandage habituel et carte de chaleur jour × heure (médiane des 8 dernières semaines), avec les heures habituellement les plus calmes
 - Filtre par région et recherche par nom
 - Historique horaire complet conservé dans Supabase
-- Endpoint `/api/status` pour surveiller la santé du pipeline
+- Endpoint `/api/status` pour la surveillance : `200` seulement si les relevés des installations sont à jour; `503` s'ils sont périmés, partiels (moins de la moitié des installations à jour) ou absents
 
 ---
 
