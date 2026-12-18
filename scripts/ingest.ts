@@ -6,7 +6,7 @@
  * shared with the ingest-urgences Edge Function (pg_cron).
  *
  * Run via: pnpm ingest
- * Also run hourly by GitHub Actions unless INGEST_VIA_PG_CRON=true.
+ * Also run manually by the Ingest GitHub Actions workflow, as a backup to pg_cron.
  *
  * Environment: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
  */
