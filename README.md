@@ -116,9 +116,13 @@ Both paths share one ingestion core: `supabase/functions/_shared/urgences.ts`
 **Choosing who writes to the database.** GitHub's scheduler can drift by
 hours under load, so pg_cron is the preferred writer. To switch:
 
-1. Deploy the function: `supabase functions deploy ingest-urgences`
-2. Run `supabase/migrations/003_ingest_cron.sql` (follow the prerequisites in its header)
-3. In GitHub → Settings → Secrets and variables → Actions → **Variables**, set
+1. Set the function secret `CRON_SECRET` (Edge Functions → Secrets) to a random string,
+   e.g. `openssl rand -hex 32`. The function writes with the secret API key Supabase
+   provides itself (`SUPABASE_SECRET_KEYS`)
+2. Deploy the function with JWT verification off — it checks `CRON_SECRET` itself:
+   `supabase functions deploy ingest-urgences --no-verify-jwt`
+3. Run `supabase/migrations/003_ingest_cron.sql` (follow the prerequisites in its header)
+4. In GitHub → Settings → Secrets and variables → Actions → **Variables**, set
    `INGEST_VIA_PG_CRON` = `true`
 
 From then on scheduled GitHub Actions runs are skipped, so data isn't ingested
