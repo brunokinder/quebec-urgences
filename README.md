@@ -35,7 +35,7 @@ Open source dashboard displaying the **occupancy rates** of Quebec emergency roo
 | Frontend      | Next.js 15 (App Router)|
 | Styling       | Tailwind CSS           |
 | Database      | Supabase (Postgres)    |
-| Ingestion     | GitHub Actions (cron)  |
+| Ingestion     | Supabase pg_cron + Edge Function |
 | Language      | TypeScript             |
 
 ---
@@ -101,9 +101,8 @@ Données Québec CKAN API (primary) / MSSS CSV (fallback) — updated hourly
         │      • Fetch, parse, validate
         │      • Upsert into Supabase (ON CONFLICT DO NOTHING)
         │
-        └── GitHub Actions (5 * * * *) — until pg_cron is live
+        └── GitHub Actions — manual backup only (no schedule)
                • Same fetch + upsert, via scripts/ingest.ts
-               • Scheduled runs skipped when INGEST_VIA_PG_CRON=true
         │
 Supabase — urgences_snapshots
         │
@@ -113,8 +112,14 @@ Next.js Dashboard (Vercel)
 Both paths share one ingestion core: `supabase/functions/_shared/urgences.ts`
 (used by the Edge Function under Deno and by `scripts/ingest.ts` under Node).
 
-**Choosing who writes to the database.** GitHub's scheduler can drift by
-hours under load, so pg_cron is the preferred writer. To switch:
+If the full hourly file has no hospital rows, ingestion falls back to the
+basic hourly file of the same dataset (stretchers only). Regions are then
+taken from rows already stored; installations never seen before are skipped
+and named in `ingestion_log.message`. A run with no hospital rows from any
+source is logged as a failure.
+
+**Setting up pg_cron.** It is the only scheduled writer (GitHub's scheduler
+drifted by hours under load):
 
 1. Set the function secret `CRON_SECRET` (Edge Functions → Secrets) to a random string,
    e.g. `openssl rand -hex 32`. The function writes with the secret API key Supabase
@@ -122,11 +127,8 @@ hours under load, so pg_cron is the preferred writer. To switch:
 2. Deploy the function with JWT verification off — it checks `CRON_SECRET` itself:
    `supabase functions deploy ingest-urgences --no-verify-jwt`
 3. Run `supabase/migrations/003_ingest_cron.sql` (follow the prerequisites in its header)
-4. In GitHub → Settings → Secrets and variables → Actions → **Variables**, set
-   `INGEST_VIA_PG_CRON` = `true`
 
-From then on scheduled GitHub Actions runs are skipped, so data isn't ingested
-twice. You can still run the workflow manually as a backup.
+The `Ingest` GitHub Actions workflow can still be run manually as a backup.
 
 ### Required GitHub Secrets
 
@@ -134,12 +136,6 @@ twice. You can still run the workflow manually as a backup.
 |--------|-------------|
 | `SUPABASE_URL` | Your Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service role key (Settings > API) |
-
-### Optional GitHub Variables
-
-| Variable | Description |
-|----------|-------------|
-| `INGEST_VIA_PG_CRON` | `true` once pg_cron ingestion is live; scheduled GitHub Actions ingests are then skipped |
 
 ---
 
