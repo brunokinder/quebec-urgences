@@ -116,9 +116,13 @@ Les deux chemins partagent le même code d'ingestion : `supabase/functions/_shar
 **Choisir qui écrit dans la base.** L'horaire de GitHub peut dériver de
 plusieurs heures en période de charge; pg_cron est donc l'écrivain privilégié. Pour basculer :
 
-1. Déployer la fonction : `supabase functions deploy ingest-urgences`
-2. Exécuter `supabase/migrations/003_ingest_cron.sql` (suivre les prérequis en en-tête)
-3. Dans GitHub → Settings → Secrets and variables → Actions → **Variables**, définir
+1. Définir le secret de fonction `CRON_SECRET` (Edge Functions → Secrets) à une chaîne
+   aléatoire, p. ex. `openssl rand -hex 32`. La fonction écrit avec la clé API secrète que
+   Supabase fournit lui-même (`SUPABASE_SECRET_KEYS`)
+2. Déployer la fonction sans vérification JWT — elle vérifie elle-même `CRON_SECRET` :
+   `supabase functions deploy ingest-urgences --no-verify-jwt`
+3. Exécuter `supabase/migrations/003_ingest_cron.sql` (suivre les prérequis en en-tête)
+4. Dans GitHub → Settings → Secrets and variables → Actions → **Variables**, définir
    `INGEST_VIA_PG_CRON` = `true`
 
 Les exécutions planifiées de GitHub Actions sont alors ignorées, ce qui évite la

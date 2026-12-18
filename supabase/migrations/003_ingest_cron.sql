@@ -4,11 +4,20 @@
 -- GitHub's global scheduler load) with a cron job running inside Supabase's
 -- own Postgres instance, calling the ingest-urgences Edge Function.
 --
+-- The cron job authenticates with a dedicated shared secret (CRON_SECRET), not
+-- a Supabase API key: no database-wide key is stored in Vault or sent over HTTP.
+--
 -- Prerequisites (run manually, in this order, before this file):
---   1. Deploy the Edge Function: supabase functions deploy ingest-urgences
---   2. Store the service role key in Vault:
---        select vault.create_secret('<your-service-role-key>', 'ingest_function_service_role_key');
---   3. Replace <PROJECT_REF> below with your actual project ref.
+--   1. Generate a random secret, e.g. `openssl rand -hex 32`.
+--   2. Set the Edge Function secret CRON_SECRET (Edge Functions → Secrets) to the
+--      random secret from step 1. The function writes with the secret API key
+--      Supabase provides itself (SUPABASE_SECRET_KEYS); nothing to set for that.
+--   3. Deploy the Edge Function with JWT verification off:
+--        supabase functions deploy ingest-urgences --no-verify-jwt
+--      (or, in the dashboard, turn "Verify JWT" off in the function's settings)
+--   4. Store the same random secret in Vault:
+--        select vault.create_secret('<the-random-secret>', 'ingest_cron_secret');
+--   5. Replace <PROJECT_REF> below with your actual project ref.
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
@@ -24,7 +33,7 @@ select cron.schedule(
       'Authorization', 'Bearer ' || (
         select decrypted_secret
         from vault.decrypted_secrets
-        where name = 'ingest_function_service_role_key'
+        where name = 'ingest_cron_secret'
       )
     ),
     body := '{}'::jsonb
