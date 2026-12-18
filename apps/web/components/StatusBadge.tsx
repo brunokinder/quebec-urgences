@@ -18,47 +18,33 @@ function formatTime(iso: string): string {
 }
 
 const STYLES = {
-  ok: {
-    label: "Données récentes",
-    pill: "bg-emerald-500/10 text-emerald-400 border-emerald-500/30",
-    dot: "bg-emerald-400",
-  },
-  partial: {
-    label: "Données partielles",
-    pill: "bg-amber-500/10 text-amber-400 border-amber-500/30",
-    dot: "bg-amber-400",
-  },
-  stale: {
-    label: "Données périmées",
-    pill: "bg-amber-500/10 text-amber-400 border-amber-500/30",
-    dot: "bg-amber-400",
-  },
-  empty: {
-    label: "Aucune donnée",
-    pill: "bg-surface-subtle text-slate-400 border-surface-border",
-    dot: "bg-slate-500",
-  },
+  ok: { label: "Données à jour", pill: "bg-ok-fill/12 text-ok", dot: "bg-ok-fill" },
+  partial: { label: "Données partielles", pill: "bg-warn-fill/12 text-warn", dot: "bg-warn-fill" },
+  stale: { label: "Données périmées", pill: "bg-warn-fill/12 text-warn", dot: "bg-warn-fill" },
+  empty: { label: "Aucune donnée", pill: "bg-subtle text-faint", dot: "bg-faint" },
 } as const;
 
 export function StatusBadge({ freshness, lastCheck }: Props) {
   const style = STYLES[freshness.status];
 
   return (
-    <div className="text-right shrink-0">
-      <span className={`text-xs px-2.5 py-1 rounded-full border font-medium ${style.pill}`}>
-        <span className={`inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle ${style.dot}`} />
-        {style.label}
-      </span>
-      {freshness.newest && (
-        <p className="text-xs text-slate-400 mt-1">Données du : {formatTime(freshness.newest)}</p>
-      )}
+    <div className="text-sm sm:text-right">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:justify-end">
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${style.pill}`}>
+          <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} aria-hidden="true" />
+          {style.label}
+        </span>
+        {freshness.newest && (
+          <span className="text-xs text-muted tabular-nums">relevé du {formatTime(freshness.newest)}</span>
+        )}
+      </p>
       {freshness.status === "partial" && (
-        <p className="text-xs text-amber-400/90 mt-0.5">
+        <p className="mt-1 text-xs text-warn">
           {freshness.reporting} / {freshness.total} installations à jour
         </p>
       )}
       {lastCheck && freshness.status !== "ok" && (
-        <p className="text-xs text-slate-500 mt-0.5">Dernière vérification : {formatTime(lastCheck)}</p>
+        <p className="mt-0.5 text-xs text-faint">Dernière vérification : {formatTime(lastCheck)}</p>
       )}
     </div>
   );

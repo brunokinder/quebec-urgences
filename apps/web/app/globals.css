@@ -1,42 +1,104 @@
 @import "tailwindcss";
 
-@theme {
-  --color-surface: #0d1117;
-  --color-surface-card: #161b22;
-  --color-surface-hover: #1c2128;
-  --color-surface-border: #30363d;
-  --color-surface-subtle: #21262d;
+/*
+ * Semantic colour tokens. Components use these (bg-card, text-muted, text-crit…)
+ * rather than raw palette colours, so the light and dark themes stay in step.
+ * The page follows the device setting (prefers-color-scheme).
+ *
+ * Text tokens are checked against WCAG AA (4.5:1) on page, card and subtle
+ * backgrounds in both themes; --field (input borders) clears 3:1.
+ *
+ * Levels use teal / amber / red rather than green / amber / red: teal stays
+ * distinct from red for most colour-blind readers. Every level shown in
+ * colour also has a text label.
+ */
+@theme inline {
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-subtle: var(--subtle);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-link: var(--link);
+
+  /* Level text (AA on backgrounds) */
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-crit: var(--crit);
+  /* Level fills (dots, bars, heat map) */
+  --color-ok-fill: var(--ok-fill);
+  --color-warn-fill: var(--warn-fill);
+  --color-crit-fill: var(--crit-fill);
 }
 
-/* Tailwind v4 resets buttons to cursor: default; keep the v3 pointer. */
+:root {
+  color-scheme: light;
+  --page: #f4f6f8;
+  --card: #ffffff;
+  --subtle: #eef1f4;
+  --hover: #f7f9fb;
+  --line: #dde2e8;
+  --field: #7c8794;
+  --fg: #0f172a;
+  --muted: #465467;
+  --faint: #5d6b7c;
+  --accent: #1d5fd6;
+  --accent-hover: #174fb5;
+  --link: #1d5fd6;
+
+  --ok: #0f766e;
+  --warn: #a35200;
+  --crit: #c0262d;
+  --ok-fill: #0d9488;
+  --warn-fill: #e08a00;
+  --crit-fill: #dc2626;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0e1217;
+    --card: #161b22;
+    --subtle: #1f262e;
+    --hover: #1c232b;
+    --line: #2b333d;
+    --field: #6e7b8a;
+    --fg: #e8edf2;
+    --muted: #aab5c1;
+    --faint: #8f9bab;
+    --accent: #2f6fe4;
+    --accent-hover: #4580ea;
+    --link: #7fb0ff;
+
+    --ok: #3dd6c3;
+    --warn: #f5b83d;
+    --crit: #ff7a7a;
+    --ok-fill: #14b8a6;
+    --warn-fill: #f59e0b;
+    --crit-fill: #e5484d;
+  }
+}
+
 @layer base {
+  /* Tailwind v4 resets buttons to cursor: default; keep the v3 pointer. */
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-}
 
-/* Dark scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #0d1117;
-}
-::-webkit-scrollbar-thumb {
-  background: #30363d;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #484f58;
-}
+  /* Visible keyboard focus everywhere, in the accent colour. */
+  :focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+  }
 
-/* Leaflet popup dark override */
-.leaflet-popup-content-wrapper {
-  border-radius: 10px !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5) !important;
-}
-.leaflet-popup-tip {
-  box-shadow: none !important;
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
 }

@@ -51,8 +51,20 @@ export async function getHourlyProfile(nomInstallation: string): Promise<HourlyP
   }));
 }
 
+/** The MSSS feed's province-wide total row: not an installation. */
+function isProvinceRow(row: { nom_installation: string }): boolean {
+  const key = row.nom_installation
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+  return key === "ensemble du quebec";
+}
+
 /**
  * Latest snapshot for every hospital (via the urgences_latest view).
+ * The feed's province-wide total row ("Ensemble du Québec") is dropped: it
+ * isn't an installation, and it stopped updating when the full MSSS file did.
  * Each row gets `is_stale` when that hospital has stopped reporting.
  * Sorted by occupation (highest first), unknown rates last.
  */
@@ -63,7 +75,7 @@ export async function getLatestSnapshots(): Promise<UrgenceSnapshot[]> {
     .order("taux_occupation", { ascending: false, nullsFirst: false });
 
   if (error) throw new Error(error.message);
-  return markStale((data ?? []) as UrgenceSnapshot[]);
+  return markStale(((data ?? []) as UrgenceSnapshot[]).filter((r) => !isProvinceRow(r)));
 }
 
 /**

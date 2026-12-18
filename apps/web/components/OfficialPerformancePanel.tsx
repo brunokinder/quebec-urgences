@@ -4,56 +4,56 @@ const OFFICIAL_DASHBOARD_URL =
 const indicators = [
   {
     title: "Priorités 1 à 3",
-    description: "Délai moyen entre le triage et la première prise en charge par un médecin ou un professionnel.",
-    tone: "text-red-300 border-red-500/20 bg-red-500/5",
+    description: "délai moyen entre le triage et la première prise en charge par un médecin ou un professionnel.",
   },
   {
     title: "Priorités 4 et 5",
-    description: "Délai moyen après le triage pour les situations moins urgentes.",
-    tone: "text-amber-300 border-amber-500/20 bg-amber-500/5",
+    description: "délai moyen après le triage pour les situations moins urgentes.",
   },
   {
     title: "Avant un lit à l'étage",
-    description: "Durée moyenne passée à l'urgence avant l'obtention d'un lit d'hospitalisation.",
-    tone: "text-blue-300 border-blue-500/20 bg-blue-500/5",
+    description: "durée moyenne passée à l'urgence avant l'obtention d'un lit d'hospitalisation.",
   },
 ];
 
 /** Contextual indicators published separately by Santé Québec (daily/weekly, not live). */
 export function OfficialPerformancePanel() {
   return (
-    <section className="rounded-xl border border-surface-border bg-surface-card p-5 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section aria-labelledby="delais-titre" className="rounded-xl border border-line bg-card p-4 space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-slate-200">
-            Délais officiels après le triage
-          </h3>
-          <p className="mt-1 text-sm text-slate-400">
-            Publiés séparément par Santé Québec, avec un décalage d&apos;au moins une journée.
+          <h2 id="delais-titre" className="font-semibold">Délais officiels après le triage</h2>
+          <p className="mt-0.5 text-sm text-muted">
+            Publiés par Santé Québec, avec au moins une journée de décalage.
           </p>
         </div>
         <a
           href={OFFICIAL_DASHBOARD_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="shrink-0 rounded-lg border border-surface-border bg-surface-subtle px-3 py-2 text-xs font-medium text-blue-400 transition-colors hover:bg-surface-hover hover:text-blue-300"
+          className="shrink-0 inline-flex items-center justify-center min-h-11 rounded-lg border border-field px-4 text-sm font-medium text-link hover:bg-subtle transition-colors"
         >
-          Voir les valeurs officielles ↗
+          Voir les délais officiels ↗
         </a>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-3">
-        {indicators.map((indicator) => (
-          <div key={indicator.title} className={`rounded-lg border p-4 ${indicator.tone}`}>
-            <p className="text-sm font-semibold">{indicator.title}</p>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{indicator.description}</p>
-          </div>
-        ))}
-      </div>
-
-      <p className="text-xs leading-relaxed text-slate-400">
-        Ces moyennes dépendent de la priorité de triage; elles ne prédisent pas l&apos;attente d&apos;une personne donnée.
-      </p>
+      <details className="group text-sm">
+        <summary className="inline-flex items-center gap-1 min-h-11 cursor-pointer text-muted hover:text-fg">
+          <span className="transition-transform group-open:rotate-90" aria-hidden="true">›</span>
+          Que mesurent ces délais ?
+        </summary>
+        <ul className="mt-1 space-y-2 text-muted">
+          {indicators.map((i) => (
+            <li key={i.title}>
+              <strong className="text-fg">{i.title}</strong> : {i.description}
+            </li>
+          ))}
+          <li className="text-faint">
+            Ces moyennes dépendent de la priorité de triage; elles ne prédisent pas l&apos;attente d&apos;une
+            personne donnée.
+          </li>
+        </ul>
+      </details>
     </section>
   );
 }

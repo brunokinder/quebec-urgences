@@ -19,7 +19,7 @@ interface Props {
 
 export function TrendChart({ data }: Props) {
   if (data.length === 0) {
-    return <p className="text-sm text-slate-400 italic">Aucune donnée disponible.</p>;
+    return <p className="text-sm text-muted">Aucune donnée disponible.</p>;
   }
 
   const chartData = data.map((s) => ({
@@ -38,46 +38,48 @@ export function TrendChart({ data }: Props) {
     <div className="h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={chartData} margin={{ top: 4, right: 8, bottom: 4, left: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#21262d" />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" vertical={false} />
           <XAxis
             dataKey="time"
-            tick={{ fontSize: 10, fill: "#64748b" }}
+            tick={{ fontSize: 11, fill: "var(--faint)" }}
             interval="preserveStartEnd"
+            minTickGap={24}
           />
           <YAxis
-            tick={{ fontSize: 10, fill: "#64748b" }}
+            tick={{ fontSize: 11, fill: "var(--faint)" }}
             unit="%"
+            width={44}
             domain={[0, "auto"]}
           />
           <Tooltip
             contentStyle={{
-              backgroundColor: "#161b22",
-              border: "1px solid #30363d",
+              backgroundColor: "var(--card)",
+              border: "1px solid var(--line)",
               borderRadius: 8,
-              color: "#e2e8f0",
+              color: "var(--fg)",
               fontSize: 12,
             }}
             formatter={(value) => [`${Number(value).toFixed(1)}%`, "Taux d'occupation"]}
           />
           <ReferenceLine
             y={CRITICAL_OCCUPATION_THRESHOLD}
-            stroke="#f87171"
+            stroke="var(--crit-fill)"
             strokeDasharray="4 4"
-            label={{ value: "100%", fill: "#f87171", fontSize: 10 }}
+            label={{ value: "100%", fill: "var(--crit)", fontSize: 10 }}
           />
           <ReferenceLine
             y={HIGH_OCCUPATION_THRESHOLD}
-            stroke="#fbbf24"
+            stroke="var(--warn-fill)"
             strokeDasharray="4 4"
-            label={{ value: "80%", fill: "#fbbf24", fontSize: 10 }}
+            label={{ value: "80%", fill: "var(--warn)", fontSize: 10 }}
           />
           <Line
             type="monotone"
             dataKey="taux"
-            stroke="#60a5fa"
+            stroke="var(--link)"
             strokeWidth={2}
             dot={false}
-            activeDot={{ r: 4, fill: "#60a5fa" }}
+            activeDot={{ r: 4, fill: "var(--link)" }}
           />
         </LineChart>
       </ResponsiveContainer>

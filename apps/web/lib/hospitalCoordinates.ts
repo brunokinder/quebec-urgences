@@ -1,5 +1,6 @@
-// Approximate coordinates for Quebec hospitals
-// Used for map visualization
+// Approximate coordinates for Quebec hospitals, used to sort by distance.
+// Hospitals not listed here fall back to their region's centre, which can be
+// hundreds of km off: those are flagged `approximate` so no distance is shown.
 
 export const REGION_CENTERS: Record<string, [number, number]> = {
   "Montréal": [45.5017, -73.5673],
@@ -29,6 +30,88 @@ export const REGION_CENTERS: Record<string, [number, number]> = {
 // Known hospital coordinates (partial exact matches)
 // Hospital names are uppercase keys for case-insensitive matching
 export const KNOWN_HOSPITAL_COORDS: Array<[string, [number, number]]> = [
+  // Full MSSS installation names, geocoded from OpenStreetMap (2026-12):
+  // listed first so they win over the shorter partial keys below.
+  // Abitibi-Témiscamingue
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE LA SARRE", [48.8001, -79.201]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE VILLE-MARIE", [47.3323, -79.438]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE TÉMISCAMING-KIPAWA", [46.7219, -79.0955]],
+  // Bas-Saint-Laurent
+  ["HÔPITAL NOTRE-DAME-DE-FATIMA", [47.3726, -70.0262]],
+  ["HÔPITAL DE NOTRE-DAME-DU-LAC", [47.6123, -68.7992]],
+  ["CENTRE HOSPITALIER RÉGIONAL DU GRAND-PORTAGE", [47.8185, -69.5402]],
+  ["CLSC DE POHÉNÉGAMOOK", [47.4898, -69.2813]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE TROIS-PISTOLES", [48.1221, -69.1699]],
+  // Capitale-Nationale
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE SAINT-RAYMOND", [46.8891, -71.8351]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE SAINTE-ANNE-DE-BEAUPRÉ", [47.0261, -70.9253]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE BAIE-SAINT-PAUL", [47.4443, -70.5054]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX CHAUVEAU", [46.8515, -71.3592]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE SAINT-MARC-DES-CARRIÈRES", [46.6827, -72.0496]],
+  // Chaudière-Appalaches
+  ["CHSLD ET HÔPITAL PAUL-GILBERT", [46.7132, -71.272]],
+  // Côte-Nord
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE LA BASSE-CÔTE-NORD", [51.4117, -57.2033]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE LA MINGANIE", [50.2464, -63.6004]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE PORT-CARTIER", [50.0187, -66.8757]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE FERMONT", [52.7984, -67.0881]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DES ESCOUMINS", [48.3462, -69.4041]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE FORESTVILLE", [48.7394, -69.0882]],
+  // Estrie
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE MEMPHRÉMAGOG", [45.2658, -72.1481]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DU GRANIT", [45.5773, -70.882]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DES SOURCES", [45.7766, -71.9323]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE LA MRC DE COATICOOK", [45.1334, -71.8035]],
+  // Gaspésie-Îles-de-la-Madeleine
+  ["HÔPITAL ET CLSC DE SAINTE-ANNE-DES-MONTS", [49.1263, -66.485]],
+  ["HÔPITAL DE L'ARCHIPEL", [47.3754, -61.8681]],
+  ["HÔPITAL ET GROUPE DE MÉDECINE DE FAMILLE UNIVERSITAIRE DE MARIA", [48.1741, -65.9822]],
+  ["CLSC ET CENTRE DE SERVICES AMBULATOIRES DE PASPÉBIAC", [48.0294, -65.2491]],
+  ["CLSC ET CENTRE DE SERVICES AMBULATOIRES DE MURDOCHVILLE", [48.9603, -65.4958]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE GRANDE-VALLÉE", [49.2259, -65.1247]],
+  // Lanaudière
+  ["HÔPITAL PIERRE-LE GARDEUR", [45.7244, -73.5107]],
+  // Laurentides
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE RIVIÈRE-ROUGE", [46.4208, -74.8836]],
+  ["HÔPITAL DE SAINT-EUSTACHE", [45.5712, -73.9141]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE SAINTE-AGATHE", [46.0461, -74.2799]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX D'ARGENTEUIL", [45.656, -74.3401]],
+  // Mauricie et Centre-du-Québec
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE FORTIERVILLE", [46.4863, -72.0304]],
+  ["PAVILLON SAINTE-MARIE", [46.3549, -72.5627]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DU HAUT-SAINT-MAURICE", [47.4411, -72.7851]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX CHRIST-ROI", [46.2273, -72.6193]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX AVELLIN-DALCOURT", [46.2556, -72.9475]],
+  // Montréal
+  ["HÔPITAL GÉNÉRAL DU LAKESHORE", [45.449, -73.8334]],
+  ["HÔPITAL DE LASALLE", [45.4207, -73.6233]],
+  ["HÔPITAL DE LACHINE", [45.441, -73.677]],
+  ["CHU SAINTE-JUSTINE", [45.503, -73.625]],
+  ["INSTITUT DE CARDIOLOGIE DE MONTRÉAL", [45.5739, -73.5781]],
+  ["INSTITUT UNIVERSITAIRE EN SANTÉ MENTALE DE MONTRÉAL", [45.5888, -73.5306]],
+  ["HÔPITAL DU SACRÉ-COEUR-DE-MONTRÉAL", [45.5328, -73.7142]],
+  ["HÔPITAL EN SANTÉ MENTALE ALBERT-PRÉVOST", [45.5291, -73.7283]],
+  ["CENTRE HOSPITALIER DE L'UNIVERSITÉ DE MONTRÉAL", [45.5116, -73.5568]],
+  ["CENTRE HOSPITALIER DE ST. MARY", [45.495, -73.6238]],
+  // Montérégie
+  ["HÔPITAL ANNA-LABERGE", [45.3452, -73.7629]],
+  ["HÔTEL-DIEU DE SOREL", [46.0442, -73.1034]],
+  // Nord-du-Québec
+  ["CENTRE DE SANTÉ RENÉ-RICARD", [49.7807, -74.8544]],
+  ["CENTRE DE SANTÉ LEBEL", [49.0562, -76.9835]],
+  ["CENTRE DE SANTÉ ISLE-DIEU", [49.7568, -77.6285]],
+  ["CENTRE DE SANTÉ DE RADISSON", [53.7918, -77.6194]],
+  // Outaouais
+  ["HÔPITAL ET CHSLD MÉMORIAL DE WAKEFIELD / WAKEFIELD MEMORIAL HOSPITAL", [45.64, -75.9293]],
+  ["HÔPITAL DE MANIWAKI", [46.3912, -75.9797]],
+  ["HÔPITAL ET CHSLD DE PAPINEAU", [45.5865, -75.4168]],
+  ["HÔPITAL ET CHSLD DU PONTIAC", [45.6036, -76.4915]],
+  ["CLSC ET CENTRE D'HÉBERGEMENT DE LA PETITE-NATION", [45.7214, -75.0572]],
+  ["CENTRE MULTISERVICES DE SANTÉ ET DE SERVICES SOCIAUX DE MANSFIELD-ET-PONTEFRACT", [45.8534, -76.733]],
+  // Saguenay-Lac-Saint-Jean
+  ["HÔPITAL DE LA BAIE", [48.3443, -70.8837]],
+  ["HÔPITAL D'ALMA", [48.5506, -71.6648]],
+
   // Montréal
   ["HÔPITAL GÉNÉRAL DE MONTRÉAL", [45.4971, -73.5878]],
   ["HÔPITAL ROYAL VICTORIA", [45.5116, -73.5784]],
@@ -182,28 +265,29 @@ export const KNOWN_HOSPITAL_COORDS: Array<[string, [number, number]]> = [
   ["HÔPITAL DE TROIS-PISTOLES", [48.1214, -69.1778]],
 ];
 
-function stableHash(str: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
+export interface HospitalLocation {
+  coords: [number, number];
+  /** True when only the region is known (coords are the region's centre). */
+  approximate: boolean;
 }
 
-export function getHospitalCoords(
-  name: string,
-  region: string
-): [number, number] {
+export function getHospitalCoords(name: string, region: string): HospitalLocation {
   const upperName = name.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-  // Check for exact/partial match in known coordinates
-  for (const [key, coords] of KNOWN_HOSPITAL_COORDS) {
-    const upperKey = key.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    if (upperName.includes(upperKey) || upperKey.includes(upperName)) {
-      return coords;
-    }
-  }
+  // Exact name first, then the longest known name found inside this one
+  // (so "CHUS - HÔTEL-DIEU DE SHERBROOKE" takes the Hôtel-Dieu, not "CHUS"),
+  // then a known name that contains this one.
+  const keys = KNOWN_HOSPITAL_COORDS.map(
+    ([key, coords]) => [key.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), coords] as const
+  );
+  const exact = keys.find(([k]) => k === upperName);
+  if (exact) return { coords: exact[1], approximate: false };
+  const inside = keys
+    .filter(([k]) => upperName.includes(k))
+    .sort((a, b) => b[0].length - a[0].length)[0];
+  if (inside) return { coords: inside[1], approximate: false };
+  const around = keys.find(([k]) => k.includes(upperName));
+  if (around) return { coords: around[1], approximate: false };
 
   // Try matching key words (city names embedded in hospital name)
   const cityKeywords: Array<[string, [number, number]]> = [
@@ -242,16 +326,12 @@ export function getHospitalCoords(
 
   for (const [keyword, coords] of cityKeywords) {
     if (upperName.includes(keyword)) {
-      return coords;
+      return { coords, approximate: false };
     }
   }
 
-  // Fall back to region center with a deterministic jitter
-  const center = REGION_CENTERS[region] ?? [47.0, -72.0];
-  const hash = stableHash(name);
-  const jitterLat = ((hash & 0xff) / 255 - 0.5) * 0.9;
-  const jitterLng = (((hash >> 8) & 0xff) / 255 - 0.5) * 1.4;
-  return [center[0] + jitterLat, center[1] + jitterLng];
+  // Fall back to the region's centre.
+  return { coords: REGION_CENTERS[region] ?? [47.0, -72.0], approximate: true };
 }
 
 /** Haversine distance between two [lat, lng] points, in km. */
