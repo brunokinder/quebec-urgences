@@ -30,18 +30,18 @@ export default function Error({
 
   return (
     <div className="max-w-xl mx-auto py-12 text-center space-y-4">
-      <h2 className="text-xl font-bold text-slate-50">Les données n&apos;ont pas pu être chargées</h2>
-      <p className="text-sm text-slate-300">
+      <h1 className="text-xl font-bold">Les données n&apos;ont pas pu être chargées</h1>
+      <p className="text-sm text-muted">
         Le serveur n&apos;a pas répondu à temps. C&apos;est généralement passager : réessayez dans un instant.
       </p>
       <button
         type="button"
         onClick={retry}
-        className="inline-flex items-center rounded-lg bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-white transition-colors"
+        className="inline-flex items-center min-h-11 rounded-lg bg-accent px-5 font-semibold text-white hover:bg-accent-hover transition-colors"
       >
         Réessayer
       </button>
-      {error.digest && <p className="text-xs text-slate-500">Code : {error.digest}</p>}
+      {error.digest && <p className="text-xs text-faint">Code : {error.digest}</p>}
     </div>
   );
 }

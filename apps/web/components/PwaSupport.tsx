@@ -27,8 +27,8 @@ export function PwaSupport() {
   if (!offline) return null;
 
   return (
-    <div role="status" className="bg-amber-950/60 border-b border-amber-800/60 px-4 py-2">
-      <p className="max-w-7xl mx-auto text-xs sm:text-sm text-amber-100">
+    <div role="status" className="bg-warn-fill/12 border-b border-warn-fill/40 px-4 py-2">
+      <p className="max-w-5xl mx-auto text-sm text-fg">
         <strong>Hors ligne.</strong> Ces données ont été enregistrées lors de votre dernière
         visite et ne sont peut-être plus à jour. Vérifiez l&apos;heure de mise à jour affichée.
       </p>
